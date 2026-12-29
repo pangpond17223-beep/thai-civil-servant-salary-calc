@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>โปรแกรมคำนวณการเลื่อนเงินเดือนข้าราชการ (ก.พ.)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .num-font {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .toast-enter {
+      animation: toastSlideIn 0.25s ease-out forwards;
+    }
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="calculator" class="w-5 h-5 text-amber-400"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">
+            คำนวณการเลื่อนเงินเดือนข้าราชการ
+          </h1>
+          <p class="text-xs text-slate-300 truncate">
+            เอกสารแนบท้าย ๖ • กฎ ก.พ. (ตั้งแต่ ๑ ต.ค. ๒๕๖๐ เป็นต้นไป)
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-table" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors">
+          <i data-lucide="table-2" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden sm:inline">ตารางฐานคำนวณ</span>
+          <span class="sm:hidden">ตาราง</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input Form -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-500"></i>
+            ข้อมูลสำหรับคำนวณ
+          </h2>
+          <button id="btn-reset" type="button"
+            class="text-xs font-medium text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 px-2 py-1 rounded-md hover:bg-slate-100 transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            ล้างค่า
+          </button>
+        </div>
+
+        <!-- 1. Position Type -->
+        <div class="space-y-2">
+          <label class="block text-sm font-semibold text-slate-700">ประเภทตำแหน่ง</label>
+          <div id="category-buttons" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- 2. Level -->
+        <div class="space-y-2">
+          <label for="select-level" class="block text-sm font-semibold text-slate-700">ระดับตำแหน่ง</label>
+          <div class="relative">
+            <select id="select-level"
+              class="w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition">
+              <!-- Populated by JS -->
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+          </div>
+        </div>
+
+        <!-- 2b. Track Selector (Only for ทรงคุณวุฒิ / อาวุโส) -->
+        <div id="track-wrapper" class="hidden space-y-2 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+          <label class="block text-xs font-semibold text-amber-900">กลุ่มสายงานตามมาตรฐานกำหนดตำแหน่ง</label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 cursor-pointer p-2 rounded-lg bg-white border border-amber-200/60 hover:border-amber-400 transition">
+              <input type="radio" name="track" value="1" class="mt-0.5 accent-slate-900" checked />
+              <div class="text-xs leading-relaxed">
+                <span class="font-semibold text-slate-900 block">สายงานปกติ (ระดับ 1)</span>
+                <span id="track-1-desc" class="text-slate-500"></span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer p-2 rounded-lg bg-white border border-amber-200/60 hover:border-amber-400 transition">
+              <input type="radio" name="track" value="2" class="mt-0.5 accent-slate-900" />
+              <div class="text-xs leading-relaxed">
+                <span class="font-semibold text-slate-900 block">สายงานที่กำหนดให้ได้รับเงินเดือนขั้นสูง* (ระดับ 2)</span>
+                <span id="track-2-desc" class="text-slate-500"></span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- 3. Current Salary -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="input-salary" class="block text-sm font-semibold text-slate-700">เงินเดือนปัจจุบัน (บาท)</label>
+            <span id="salary-range-hint" class="text-xs text-slate-500 num-font"></span>
+          </div>
+          <div class="relative">
+            <input id="input-salary" type="number" min="0" step="10" inputmode="decimal"
+              placeholder="กรอกเงินเดือนปัจจุบัน เช่น 25000"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-14 text-base font-semibold text-slate-900 num-font focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">บาท</span>
+          </div>
+
+          <!-- Active Band Indicator / Out-of-range Warning -->
+          <div id="salary-status-box" class="text-xs rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- 4. Percentage -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="input-percent" class="block text-sm font-semibold text-slate-700">ร้อยละที่ได้เลื่อน (%)</label>
+            <span class="text-xs text-slate-500">รองรับทศนิยม เช่น 3.25</span>
+          </div>
+          <div class="relative">
+            <input id="input-percent" type="number" min="0" max="100" step="0.01" inputmode="decimal"
+              placeholder="เช่น 3.00"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-base font-semibold text-slate-900 num-font focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">%</span>
+          </div>
+          <!-- Quick % chips -->
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <span class="text-[11px] text-slate-400 mr-1">เลือกด่วน:</span>
+            <button type="button" data-pct="2" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">2%</button>
+            <button type="button" data-pct="2.5" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">2.5%</button>
+            <button type="button" data-pct="3" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">3%</button>
+            <button type="button" data-pct="3.5" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">3.5%</button>
+            <button type="button" data-pct="4" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">4%</button>
+            <button type="button" data-pct="6" class="pct-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">6%</button>
+          </div>
+        </div>
+
+        <!-- Rounding Rule Note -->
+        <div class="pt-2 border-t border-slate-100 flex items-start gap-2 text-xs text-slate-500 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i>
+          <span>
+            <strong class="text-slate-700">เกณฑ์ปัดเศษ:</strong> เงินเดือนที่เลื่อนหากมีเศษไม่ถึง 10 บาท ให้ปัดขึ้นเป็นหลักสิบบาท (เช่น 632 → 640 บาท) และหากเกินขั้นสูงจะคำนวณส่วนที่เกินเป็นค่าตอบแทนพิเศษ
+          </span>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Calculation Results -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- Hero Result Card -->
+        <div class="bg-slate-900 text-white rounded-2xl shadow-md p-5 sm:p-6 relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <span class="text-xs font-medium uppercase tracking-wider text-slate-300">ผลการคำนวณเงินเดือนใหม่</span>
+            <span id="result-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <!-- Populated by JS -->
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+            <div>
+              <div class="text-xs text-slate-400 mb-1">เงินเดือนใหม่สุทธิ</div>
+              <div class="flex items-baseline gap-2">
+                <span id="res-new-salary" class="text-3xl sm:text-4xl font-bold tracking-tight num-font text-white">—</span>
+                <span class="text-sm text-slate-300 font-medium">บาท</span>
+              </div>
+              <div id="res-salary-diff" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 num-font">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div class="bg-white/5 border border-white/10 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">ฐานในการคำนวณ</span>
+                <span id="res-base-label" class="font-semibold text-amber-300"></span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">อัตราฐาน</span>
+                <span id="res-base-amount" class="font-semibold text-white num-font"></span>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-1.5 border-t border-white/10">
+                <span class="text-slate-300">เงินเดือนขั้นสูงของระดับ</span>
+                <span id="res-max-salary" class="font-semibold text-slate-200 num-font"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Special Compensation Banner (Conditional) -->
+          <div id="special-comp-banner" class="hidden mt-5 rounded-xl bg-amber-500/15 border border-amber-400/40 p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2 text-amber-300 font-semibold text-sm">
+                  <i data-lucide="award" class="w-4 h-4"></i>
+                  ค่าตอบแทนพิเศษ (กรณีถึง/เกินเพดานขั้นสูง)
+                </div>
+                <p id="special-comp-desc" class="text-xs text-amber-100/90 leading-relaxed"></p>
+              </div>
+              <div class="sm:text-right shrink-0 bg-slate-900/50 rounded-lg px-3.5 py-2 border border-amber-400/20">
+                <div class="text-[11px] text-amber-200/80">ค่าตอบแทนพิเศษ/เดือน</div>
+                <div id="res-special-comp" class="text-xl font-bold text-amber-300 num-font">0.00 บาท</div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-amber-400/20 flex items-center justify-between text-xs">
+              <span class="text-amber-100">รวมรายรับต่อเดือน (เงินเดือนใหม่ + ค่าตอบแทนพิเศษ)</span>
+              <span id="res-total-monthly" class="font-bold text-white text-sm num-font"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Breakdown Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-4 h-4 text-slate-500"></i>
+              รายละเอียดการคำนวณทีละขั้นตอน
+            </h3>
+            <button id="btn-copy-summary" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              คัดลอกสรุปผล
+            </button>
+          </div>
+
+          <div id="steps-container" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Salary Range Gauge Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="gauge" class="w-4 h-4 text-slate-500"></i>
+              ตำแหน่งเงินเดือนในช่วงของระดับ
+            </h3>
+            <span id="gauge-pct-label" class="text-xs font-semibold text-slate-600 num-font"></span>
+          </div>
+
+          <div class="relative pt-2 pb-1">
+            <!-- Track bar -->
+            <div class="h-3 w-full rounded-full bg-slate-100 overflow-hidden relative flex">
+              <div id="gauge-lower-zone" class="h-full bg-sky-100 border-r-2 border-slate-400/70"></div>
+              <div id="gauge-upper-zone" class="h-full bg-indigo-100 flex-1"></div>
+              <!-- Old salary fill -->
+              <div id="gauge-old-bar" class="absolute top-0 left-0 h-full bg-slate-400/70 transition-all duration-300"></div>
+              <!-- New salary fill -->
+              <div id="gauge-new-bar" class="absolute top-0 left-0 h-full bg-emerald-500 transition-all duration-300" style="opacity:0.85"></div>
+            </div>
+            <!-- Legend markers -->
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2 num-font">
+              <div>
+                <span class="block text-slate-400">ขั้นต่ำ</span>
+                <span id="gauge-min" class="font-semibold text-slate-700"></span>
+              </div>
+              <div class="text-center">
+                <span class="block text-slate-400">รอยต่อช่วงล่าง / บน</span>
+                <span id="gauge-mid" class="font-semibold text-slate-700"></span>
+              </div>
+              <div class="text-right">
+                <span class="block text-slate-400">ขั้นสูง</span>
+                <span id="gauge-max" class="font-semibold text-slate-700"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-600">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-slate-400 inline-block"></span>
+              เงินเดือนเดิม
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>
+              เงินเดือนใหม่
+            </span>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Reference Table Modal -->
+  <div id="table-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">ตารางฐานในการคำนวณและช่วงเงินเดือน (เอกสารแนบท้าย ๖)</h3>
+          <p class="text-xs text-slate-500">คลิกที่แถวใดก็ได้เพื่อเลือกประเภทและระดับตำแหน่งนั้นทันที</p>
+        </div>
+        <button id="btn-close-table" type="button"
+          class="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="overflow-y-auto p-4 sm:p-5">
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="px-3 py-2.5 font-semibold">ประเภทตำแหน่ง</th>
+                <th class="px-3 py-2.5 font-semibold">ระดับ</th>
+                <th class="px-3 py-2.5 font-semibold text-center">ช่วงเงินเดือน (บาท)</th>
+                <th class="px-3 py-2.5 font-semibold text-center">ระดับฐาน</th>
+                <th class="px-3 py-2.5 font-semibold text-right">อัตราฐาน (บาท)</th>
+              </tr>
+            </thead>
+            <tbody id="ref-table-body" class="divide-y divide-slate-200 num-font">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">
+          * สำหรับผู้ดำรงตำแหน่งในสายงานที่กำหนดไว้ในมาตรฐานกำหนดตำแหน่งให้ได้รับเงินเดือนขั้นสูง (แนบท้ายหนังสือสำนักงาน ก.พ. ด่วนที่สุด ที่ นร ๑๐๑๒.๒/ว ๗ ลงวันที่ ๒๕ พฤษภาคม ๒๕๕๘)
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-message">คัดลอกสรุปผลแล้ว</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Grounded Data: เอกสารแนบท้าย ๖ (กฎ ก.พ. ตั้งแต่ 1 ต.ค. 2560 เป็นต้นไป)
+    // =========================================================================
+    const SALARY_TABLE = [
+      {
+        category: "บริหาร",
+        levels: [
+          {
+            level: "สูง",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 69920, max: 76800, base: 71700, star: false },
+                lower: { label: "ล่าง", min: 29980, max: 69910, base: 69910, star: false }
+              }
+            ]
+          },
+          {
+            level: "ต้น",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 62740, max: 74320, base: 68530, star: false },
+                lower: { label: "ล่าง", min: 24400, max: 62730, base: 62210, star: false }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        category: "อำนวยการ",
+        levels: [
+          {
+            level: "สูง",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 52330, max: 70360, base: 60990, star: false },
+                lower: { label: "ล่าง", min: 24400, max: 52320, base: 52320, star: false }
+              }
+            ]
+          },
+          {
+            level: "ต้น",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 43090, max: 59500, base: 51290, star: false },
+                lower: { label: "ล่าง", min: 19860, max: 43080, base: 37210, star: false }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        category: "วิชาการ",
+        levels: [
+          {
+            level: "ทรงคุณวุฒิ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน 1", min: 60840, max: 74320, base: 66700, star: false },
+                lower: { label: "ล่าง 1", min: 29980, max: 60830, base: 60830, star: false }
+              },
+              {
+                trackId: "2",
+                upper: { label: "บน 2", min: 60840, max: 76800, base: 68560, star: true },
+                lower: { label: "ล่าง 2", min: 29980, max: 60830, base: 60830, star: true }
+              }
+            ]
+          },
+          {
+            level: "เชี่ยวชาญ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 50330, max: 69040, base: 59630, star: false },
+                lower: { label: "ล่าง", min: 24400, max: 50320, base: 50320, star: false }
+              }
+            ]
+          },
+          {
+            level: "ชำนาญการพิเศษ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 40280, max: 58390, base: 49330, star: false },
+                lower: { label: "ล่าง", min: 19860, max: 40270, base: 37200, star: false }
+              }
+            ]
+          },
+          {
+            level: "ชำนาญการ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 29340, max: 43600, base: 36470, star: false },
+                lower: { label: "ล่าง", min: 13160, max: 29330, base: 24410, star: false }
+              }
+            ]
+          },
+          {
+            level: "ปฏิบัติการ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 20960, max: 26900, base: 23930, star: false },
+                lower: { label: "ล่าง", min: 7140, max: 20950, base: 17980, star: false }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        category: "ทั่วไป",
+        levels: [
+          {
+            level: "ทักษะพิเศษ",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 58640, max: 69040, base: 63840, star: false },
+                lower: { label: "ล่าง", min: 48220, max: 58630, base: 53430, star: false }
+              }
+            ]
+          },
+          {
+            level: "อาวุโส",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน 1", min: 32260, max: 41620, base: 35070, star: false },
+                lower: { label: "ล่าง 1", min: 15410, max: 32250, base: 32250, star: false }
+              },
+              {
+                trackId: "2",
+                upper: { label: "บน 2", min: 35130, max: 54820, base: 44970, star: true },
+                lower: { label: "ล่าง 2", min: 15410, max: 35120, base: 32250, star: true }
+              }
+            ]
+          },
+          {
+            level: "ชำนาญงาน",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 24480, max: 38750, base: 31610, star: false },
+                lower: { label: "ล่าง", min: 10190, max: 24470, base: 18480, star: false }
+              }
+            ]
+          },
+          {
+            level: "ปฏิบัติงาน",
+            tracks: [
+              {
+                trackId: "1",
+                upper: { label: "บน", min: 15220, max: 21010, base: 18110, star: false },
+                lower: { label: "ล่าง", min: 4870, max: 15210, base: 12310, star: false }
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      category: "วิชาการ",
+      level: "ชำนาญการ",
+      trackId: "1",
+      salary: "28500",
+      percent: "3.00"
+    };
+
+    // DOM Elements
+    const elCategoryButtons = document.getElementById("category-buttons");
+    const elSelectLevel = document.getElementById("select-level");
+    const elTrackWrapper = document.getElementById("track-wrapper");
+    const elTrack1Desc = document.getElementById("track-1-desc");
+    const elTrack2Desc = document.getElementById("track-2-desc");
+    const elInputSalary = document.getElementById("input-salary");
+    const elInputPercent = document.getElementById("input-percent");
+    const elSalaryRangeHint = document.getElementById("salary-range-hint");
+    const elSalaryStatusBox = document.getElementById("salary-status-box");
+
+    const elResultStatusBadge = document.getElementById("result-status-badge");
+    const elResNewSalary = document.getElementById("res-new-salary");
+    const elResSalaryDiff = document.getElementById("res-salary-diff");
+    const elResBaseLabel = document.getElementById("res-base-label");
+    const elResBaseAmount = document.getElementById("res-base-amount");
+    const elResMaxSalary = document.getElementById("res-max-salary");
+
+    const elSpecialCompBanner = document.getElementById("special-comp-banner");
+    const elSpecialCompDesc = document.getElementById("special-comp-desc");
+    const elResSpecialComp = document.getElementById("res-special-comp");
+    const elResTotalMonthly = document.getElementById("res-total-monthly");
+
+    const elStepsContainer = document.getElementById("steps-container");
+    const elGaugePctLabel = document.getElementById("gauge-pct-label");
+    const elGaugeLowerZone = document.getElementById("gauge-lower-zone");
+    const elGaugeOldBar = document.getElementById("gauge-old-bar");
+    const elGaugeNewBar = document.getElementById("gauge-new-bar");
+    const elGaugeMin = document.getElementById("gauge-min");
+    const elGaugeMid = document.getElementById("gauge-mid");
+    const elGaugeMax = document.getElementById("gauge-max");
+
+    const elTableModal = document.getElementById("table-modal");
+    const elRefTableBody = document.getElementById("ref-table-body");
+    const elToast = document.getElementById("toast");
+    const elToastMessage = document.getElementById("toast-message");
+
+    // Formatting Helpers
+    function fmtInt(n) {
+      if (!Number.isFinite(n)) return "—";
+      return Math.round(n).toLocaleString("th-TH");
+    }
+
+    function fmtDec(n, digits = 2) {
+      if (!Number.isFinite(n)) return "—";
+      return n.toLocaleString("th-TH", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    // Round up to nearest 10 baht if there is any remainder > 0
+    // Guard floating-point drift (e.g. 110.00000000000001 -> 110)
+    function roundUpToTen(amount) {
+      if (amount <= 0) return 0;
+      const clean = Math.round(amount * 1e6) / 1e6;
+      const rem = clean % 10;
+      if (rem > 1e-9) {
+        return Math.round(clean - rem + 10);
+      }
+      return Math.round(clean);
+    }
+
+    function getCurrentCategoryObj() {
+      return SALARY_TABLE.find(c => c.category === state.category) || SALARY_TABLE[0];
+    }
+
+    function getCurrentLevelObj() {
+      const cat = getCurrentCategoryObj();
+      return cat.levels.find(l => l.level === state.level) || cat.levels[0];
+    }
+
+    function getCurrentTrackObj() {
+      const lvl = getCurrentLevelObj();
+      return lvl.tracks.find(t => t.trackId === state.trackId) || lvl.tracks[0];
+    }
+
+    // =========================================================================
+    // Core Calculation Logic
+    // =========================================================================
+    function computeResult() {
+      const track = getCurrentTrackObj();
+      const minSal = track.lower.min;
+      const maxSal = track.upper.max;
+      const salaryNum = parseFloat(state.salary);
+      const pctNum = parseFloat(state.percent);
+
+      const hasSalary = state.salary !== "" && Number.isFinite(salaryNum) && salaryNum >= 0;
+      const hasPct = state.percent !== "" && Number.isFinite(pctNum) && pctNum >= 0;
+
+      if (!hasSalary) {
+        return { valid: false, reason: "empty_salary", track, minSal, maxSal };
+      }
+
+      // Determine active band (lower vs upper)
+      let band = null;
+      let rangeStatus = "normal"; // normal | below_min | above_max | at_max
+
+      if (salaryNum < minSal) {
+        band = track.lower;
+        rangeStatus = "below_min";
+      } else if (salaryNum > maxSal) {
+        band = track.upper;
+        rangeStatus = "above_max";
+      } else if (salaryNum === maxSal) {
+        band = track.upper;
+        rangeStatus = "at_max";
+      } else if (salaryNum <= track.lower.max) {
+        band = track.lower;
+        rangeStatus = "normal";
+      } else {
+        band = track.upper;
+        rangeStatus = "normal";
+      }
+
+      if (!hasPct) {
+        return { valid: false, reason: "empty_pct", track, band, rangeStatus, salaryNum, minSal, maxSal };
+      }
+
+      const exactRaise = Math.round((band.base * (pctNum / 100)) * 1e6) / 1e6;
+      const roundedRaise = roundUpToTen(exactRaise);
+      const roundingAdded = Math.max(0, Math.round((roundedRaise - exactRaise) * 100) / 100);
+
+      let newSalary = salaryNum + roundedRaise;
+      let actualSalaryIncrease = roundedRaise;
+      let specialComp = 0;
+      let capMode = "normal"; // normal | partial_cap | full_cap
+
+      if (salaryNum >= maxSal) {
+        // Already at or above cap: salary stays at maxSal (or current if above), full raise goes to special comp
+        capMode = "full_cap";
+        newSalary = Math.max(salaryNum, maxSal);
+        actualSalaryIncrease = 0;
+        specialComp = Math.round(exactRaise * 100) / 100;
+      } else if (newSalary > maxSal) {
+        // Near cap: salary rises up to maxSal, remainder paid as special compensation
+        capMode = "partial_cap";
+        actualSalaryIncrease = maxSal - salaryNum;
+        newSalary = maxSal;
+        // Excess beyond what was added to salary
+        const rawExcess = exactRaise - actualSalaryIncrease;
+        specialComp = rawExcess > 0 ? Math.round(rawExcess * 100) / 100 : 0;
+        // Note: if exactRaise <= actualSalaryIncrease due to rounding up to 10 pushing over maxSal
+        // e.g. salary 43,590, max 43,600 (gap 10), exactRaise 5.5 -> rounded 10 -> fits;
+        // if gap is 0 we handled above. If exactRaise > actualSalaryIncrease, specialComp = exactRaise - actualSalaryIncrease.
+      }
+
+      const totalMonthly = Math.round((newSalary + specialComp) * 100) / 100;
+
+      return {
+        valid: true,
+        track,
+        band,
+        rangeStatus,
+        capMode,
+        salaryNum,
+        pctNum,
+        minSal,
+        maxSal,
+        exactRaise,
+        roundedRaise,
+        roundingAdded,
+        actualSalaryIncrease,
+        newSalary,
+        specialComp,
+        totalMonthly
+      };
+    }
+
+    // =========================================================================
+    // Render Functions
+    // =========================================================================
+    function renderCategoryButtons() {
+      elCategoryButtons.innerHTML = SALARY_TABLE.map(c => {
+        const active = c.category === state.category;
+        return `
+          <button type="button" data-cat="${c.category}"
+            class="cat-btn px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all text-left flex items-center justify-between ${
+              active
+                ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                : "bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+            }">
+            <span>${c.category}</span>
+            ${active ? '<span class="w-2 h-2 rounded-full bg-amber-400"></span>' : ''}
+          </button>
+        `;
+      }).join("");
+
+      elCategoryButtons.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.category = btn.dataset.cat;
+          const catObj = getCurrentCategoryObj();
+          state.level = catObj.levels[0].level;
+          state.trackId = "1";
+          // Adjust salary into range if currently empty
+          renderAll();
+        });
+      });
+    }
+
+    function renderLevelSelect() {
+      const catObj = getCurrentCategoryObj();
+      elSelectLevel.innerHTML = catObj.levels.map(l => {
+        const selected = l.level === state.level ? "selected" : "";
+        return `<option value="${l.level}" ${selected}>ระดับ${l.level}</option>`;
+      }).join("");
+
+      const lvlObj = getCurrentLevelObj();
+      if (lvlObj.tracks.length > 1) {
+        elTrackWrapper.classList.remove("hidden");
+        const t1 = lvlObj.tracks[0];
+        const t2 = lvlObj.tracks[1];
+        elTrack1Desc.textContent = `ช่วง ${fmtInt(t1.lower.min)} – ${fmtInt(t1.upper.max)} บาท (ฐานล่าง ${fmtInt(t1.lower.base)} / บน ${fmtInt(t1.upper.base)})`;
+        elTrack2Desc.textContent = `ช่วง ${fmtInt(t2.lower.min)} – ${fmtInt(t2.upper.max)} บาท (ฐานล่าง ${fmtInt(t2.lower.base)} / บน ${fmtInt(t2.upper.base)})`;
+        document.querySelectorAll('input[name="track"]').forEach(r => {
+          r.checked = r.value === state.trackId;
+        });
+      } else {
+        elTrackWrapper.classList.add("hidden");
+        state.trackId = "1";
+      }
+    }
+
+    function renderPctChips() {
+      document.querySelectorAll(".pct-chip").forEach(chip => {
+        const val = parseFloat(chip.dataset.pct);
+        const cur = parseFloat(state.percent);
+        const isMatch = Number.isFinite(cur) && Math.abs(cur - val) < 1e-6;
+        chip.className = `pct-chip px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+          isMatch
+            ? "bg-slate-900 text-white"
+            : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+        }`;
+      });
+    }
+
+    function renderResults() {
+      const res = computeResult();
+      const track = res.track;
+
+      // Update range hint
+      elSalaryRangeHint.textContent = `ช่วง ${fmtInt(res.minSal)} – ${fmtInt(res.maxSal)} บาท`;
+
+      // Update salary status box
+      if (!res.valid && res.reason === "empty_salary") {
+        elSalaryStatusBox.className = "text-xs rounded-xl px-3 py-2 bg-slate-100 text-slate-600 flex items-center justify-between gap-2";
+        elSalaryStatusBox.innerHTML = `<span>กรุณากรอกเงินเดือนปัจจุบันเพื่อคำนวณฐานอัตโนมัติ</span>`;
+      } else if (res.rangeStatus === "below_min") {
+        elSalaryStatusBox.className = "text-xs rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-between gap-2";
+        elSalaryStatusBox.innerHTML = `
+          <span>เงินเดือนต่ำกว่าขั้นต่ำ (${fmtInt(res.minSal)} บาท) • ใช้ฐาน${res.band.label}ชั่วคราว</span>
+          <button type="button" id="btn-fix-min" class="shrink-0 font-semibold underline hover:text-rose-900">ใช้ขั้นต่ำ</button>
+        `;
+        document.getElementById("btn-fix-min")?.addEventListener("click", () => {
+          state.salary = String(res.minSal);
+          elInputSalary.value = state.salary;
+          renderResults();
+        });
+      } else if (res.rangeStatus === "above_max") {
+        elSalaryStatusBox.className = "text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between gap-2";
+        elSalaryStatusBox.innerHTML = `
+          <span>เงินเดือนเกินขั้นสูง (${fmtInt(res.maxSal)} บาท) • คำนวณเป็นค่าตอบแทนพิเศษ</span>
+          <button type="button" id="btn-fix-max" class="shrink-0 font-semibold underline hover:text-amber-950">ใช้ขั้นสูง</button>
+        `;
+        document.getElementById("btn-fix-max")?.addEventListener("click", () => {
+          state.salary = String(res.maxSal);
+          elInputSalary.value = state.salary;
+          renderResults();
+        });
+      } else if (res.rangeStatus === "at_max") {
+        elSalaryStatusBox.className = "text-xs rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between gap-2";
+        elSalaryStatusBox.innerHTML = `
+          <span class="font-medium">เงินเดือนเต็มขั้นสูงแล้ว (${fmtInt(res.maxSal)} บาท)</span>
+          <span class="font-semibold num-font">ฐาน${res.band.label} ${fmtInt(res.band.base)}</span>
+        `;
+      } else {
+        const isUpper = res.band === track.upper;
+        elSalaryStatusBox.className = isUpper
+          ? "text-xs rounded-xl px-3 py-2 bg-indigo-50 text-indigo-800 border border-indigo-200/80 flex items-center justify-between gap-2"
+          : "text-xs rounded-xl px-3 py-2 bg-sky-50 text-sky-800 border border-sky-200/80 flex items-center justify-between gap-2";
+        elSalaryStatusBox.innerHTML = `
+          <span class="font-medium">อยู่ในช่วง${res.band.label} (${fmtInt(res.band.min)} – ${fmtInt(res.band.max)} บาท)</span>
+          <span class="font-semibold num-font">ฐาน ${fmtInt(res.band.base)} บาท</span>
+        `;
+      }
+
+      // If invalid (empty salary or empty pct), show clean empty readout
+      if (!res.valid) {
+        elResultStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-300";
+        elResultStatusBadge.textContent = "รอข้อมูลครบถ้วน";
+        elResNewSalary.textContent = "—";
+        elResSalaryDiff.textContent = "กรอกเงินเดือนและร้อยละเพื่อดูผลลัพธ์";
+        elResSalaryDiff.className = "mt-2 text-xs text-slate-400";
+        elResBaseLabel.textContent = res.band ? `ระดับ${res.band.label}` : "—";
+        elResBaseAmount.textContent = res.band ? `${fmtInt(res.band.base)} บาท` : "—";
+        elResMaxSalary.textContent = `${fmtInt(res.maxSal)} บาท`;
+        elSpecialCompBanner.classList.add("hidden");
+        elStepsContainer.innerHTML = `
+          <div class="text-xs text-slate-400 py-4 text-center">กรอกเงินเดือนปัจจุบันและร้อยละที่ได้เลื่อนเพื่อแสดงรายละเอียดการคำนวณ</div>
+        `;
+        renderGauge(res.minSal, track.lower.max, res.maxSal, null, null);
+        return;
+      }
+
+      // Valid calculation: update Hero Card
+      elResNewSalary.textContent = fmtInt(res.newSalary);
+      elResBaseLabel.textContent = `ระดับ${res.band.label}${res.band.star ? "*" : ""}`;
+      elResBaseAmount.textContent = `${fmtInt(res.band.base)} บาท`;
+      elResMaxSalary.textContent = `${fmtInt(res.maxSal)} บาท`;
+
+      if (res.capMode === "normal") {
+        elResultStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        elResultStatusBadge.textContent = "เลื่อนเงินเดือนปกติ";
+        elResSalaryDiff.className = "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 num-font";
+        elResSalaryDiff.textContent = `+${fmtInt(res.actualSalaryIncrease)} บาท จากเงินเดือนเดิม ${fmtInt(res.salaryNum)} บาท`;
+        elSpecialCompBanner.classList.add("hidden");
+      } else if (res.capMode === "partial_cap") {
+        elResultStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        elResultStatusBadge.textContent = "ถึงเพดานขั้นสูง + ค่าตอบแทนพิเศษ";
+        elResSalaryDiff.className = "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 num-font";
+        elResSalaryDiff.textContent = `+${fmtInt(res.actualSalaryIncrease)} บาท (ตันที่ขั้นสูง ${fmtInt(res.maxSal)} บาท)`;
+        elSpecialCompBanner.classList.remove("hidden");
+        elSpecialCompDesc.textContent = `เงินเดือนเดิมเหลือช่องว่างถึงขั้นสูงอีก ${fmtInt(res.actualSalaryIncrease)} บาท จึงเลื่อนเงินเดือนถึงขั้นสูง และนำส่วนที่เกินจากยอดคำนวณตามร้อยละ (${fmtDec(res.exactRaise)} − ${fmtInt(res.actualSalaryIncrease)}) จ่ายเป็นค่าตอบแทนพิเศษรายเดือน`;
+        elResSpecialComp.textContent = `${fmtDec(res.specialComp)} บาท`;
+        elResTotalMonthly.textContent = `${fmtDec(res.totalMonthly)} บาท/เดือน`;
+      } else {
+        elResultStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        elResultStatusBadge.textContent = "เต็มขั้นสูง • รับค่าตอบแทนพิเศษ";
+        elResSalaryDiff.className = "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 num-font";
+        elResSalaryDiff.textContent = `เงินเดือนคงเดิม ${fmtInt(res.newSalary)} บาท (เต็มขั้นแล้ว)`;
+        elSpecialCompBanner.classList.remove("hidden");
+        elSpecialCompDesc.textContent = `เนื่องจากเงินเดือนถึงขั้นสูงของระดับแล้ว จึงรับเป็นค่าตอบแทนพิเศษรายเดือนเต็มจำนวน (${fmtDec(res.pctNum)}% × ฐาน ${fmtInt(res.band.base)} บาท) โดยไม่บวกเพิ่มเข้าฐานเงินเดือน`;
+        elResSpecialComp.textContent = `${fmtDec(res.specialComp)} บาท`;
+        elResTotalMonthly.textContent = `${fmtDec(res.totalMonthly)} บาท/เดือน`;
+      }
+
+      // Render Step-by-Step Breakdown
+      const step3Text = res.roundingAdded > 0
+        ? `มีเศษไม่ถึง 10 บาท ปัดขึ้นเป็น <strong class="text-slate-900">${fmtInt(res.roundedRaise)} บาท</strong> <span class="text-emerald-600">(ปัดเพิ่ม +${fmtDec(res.roundingAdded)} บาท)</span>`
+        : `ลงตัวที่หลักสิบแล้ว เท่ากับ <strong class="text-slate-900">${fmtInt(res.roundedRaise)} บาท</strong> <span class="text-slate-400">(ไม่ต้องปัดเศษ)</span>`;
+
+      let step4Html = "";
+      if (res.capMode === "normal") {
+        step4Html = `
+          ${fmtInt(res.salaryNum)} + ${fmtInt(res.roundedRaise)} = <strong class="text-slate-900 text-sm">${fmtInt(res.newSalary)} บาท</strong>
+        `;
+      } else if (res.capMode === "partial_cap") {
+        step4Html = `
+          เงินเดือนใหม่ตันที่ขั้นสูง <strong class="text-slate-900">${fmtInt(res.newSalary)} บาท</strong> (+${fmtInt(res.actualSalaryIncrease)} บาท)
+          และรับค่าตอบแทนพิเศษ <strong class="text-amber-700">${fmtDec(res.specialComp)} บาท/เดือน</strong>
+        `;
+      } else {
+        step4Html = `
+          เงินเดือนคงเดิมที่ขั้นสูง <strong class="text-slate-900">${fmtInt(res.newSalary)} บาท</strong>
+          และรับค่าตอบแทนพิเศษ <strong class="text-amber-700">${fmtDec(res.specialComp)} บาท/เดือน</strong> (ไม่ปัดเศษหลักสิบ)
+        `;
+      }
+
+      elStepsContainer.innerHTML = `
+        <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+          <div class="text-xs leading-relaxed text-slate-600 num-font">
+            <div class="font-semibold text-slate-800">เทียบช่วงเงินเดือนและฐานในการคำนวณ</div>
+            <div>ประเภท${state.category} ระดับ${state.level} • ช่วง${res.band.label} (${fmtInt(res.band.min)} – ${fmtInt(res.band.max)} บาท) → ใช้ฐาน <strong class="text-slate-900">${fmtInt(res.band.base)} บาท</strong></div>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+          <div class="text-xs leading-relaxed text-slate-600 num-font">
+            <div class="font-semibold text-slate-800">คำนวณยอดเลื่อนตามร้อยละ (ก่อนปัดเศษ)</div>
+            <div>${fmtInt(res.band.base)} × ${fmtDec(res.pctNum)}% = <strong class="text-slate-900">${fmtDec(res.exactRaise)} บาท</strong></div>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+          <div class="text-xs leading-relaxed text-slate-600 num-font">
+            <div class="font-semibold text-slate-800">ปัดเศษเป็นหลักสิบบาท (สำหรับส่วนเลื่อนเงินเดือน)</div>
+            <div>${res.capMode === "full_cap" ? "เงินเดือนเต็มขั้นแล้ว จึงคำนวณเป็นค่าตอบแทนพิเศษตามจริง <strong class='text-slate-900'>" + fmtDec(res.specialComp) + " บาท</strong>" : step3Text}</div>
+          </div>
+        </div>
+
+        <div class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200/60">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shrink-0">4</span>
+          <div class="text-xs leading-relaxed text-slate-600 num-font">
+            <div class="font-semibold text-slate-800">สรุปเงินเดือนใหม่${res.specialComp > 0 ? "และค่าตอบแทนพิเศษ" : ""}</div>
+            <div>${step4Html}</div>
+          </div>
+        </div>
+      `;
+
+      renderGauge(res.minSal, track.lower.max, res.maxSal, res.salaryNum, res.newSalary);
+      renderReferenceTable();
+    }
+
+    function renderGauge(minSal, midSal, maxSal, oldSal, newSal) {
+      elGaugeMin.textContent = `${fmtInt(minSal)} บ.`;
+      elGaugeMid.textContent = `${fmtInt(midSal)} / ${fmtInt(midSal + 10)} บ.`;
+      elGaugeMax.textContent = `${fmtInt(maxSal)} บ.`;
+
+      const span = Math.max(1, maxSal - minSal);
+      const lowerRatio = Math.max(5, Math.min(95, ((midSal - minSal) / span) * 100));
+      elGaugeLowerZone.style.width = `${lowerRatio}%`;
+
+      if (oldSal === null || newSal === null) {
+        elGaugeOldBar.style.width = "0%";
+        elGaugeNewBar.style.width = "0%";
+        elGaugePctLabel.textContent = "";
+        return;
+      }
+
+      const oldPct = Math.max(0, Math.min(100, ((oldSal - minSal) / span) * 100));
+      const newPct = Math.max(0, Math.min(100, ((newSal - minSal) / span) * 100));
+
+      elGaugeNewBar.style.width = `${newPct}%`;
+      elGaugeOldBar.style.width = `${oldPct}%`;
+      elGaugeOldBar.style.zIndex = "2";
+      elGaugeNewBar.style.zIndex = "1";
+
+      elGaugePctLabel.textContent = `อยู่ที่ ${Math.round(newPct)}% ของช่วงเงินเดือน`;
+    }
+
+    function renderReferenceTable() {
+      const rows = [];
+      SALARY_TABLE.forEach(cat => {
+        cat.levels.forEach(lvl => {
+          // Display in exact order of image: track 2 first if exists (บน 2, ล่าง 2, บน 1, ล่าง 1)
+          const orderedTracks = [...lvl.tracks].reverse();
+          orderedTracks.forEach(tr => {
+            [tr.upper, tr.lower].forEach(band => {
+              const isSelected =
+                cat.category === state.category &&
+                lvl.level === state.level &&
+                tr.trackId === state.trackId;
+              rows.push(`
+                <tr data-cat="${cat.category}" data-lvl="${lvl.level}" data-track="${tr.trackId}"
+                  class="ref-row cursor-pointer transition-colors ${
+                    isSelected
+                      ? "bg-amber-50/90 hover:bg-amber-100/80 font-semibold text-slate-900"
+                      : "hover:bg-slate-50 text-slate-700"
+                  }">
+                  <td class="px-3 py-2">${cat.category}</td>
+                  <td class="px-3 py-2">${lvl.level}</td>
+                  <td class="px-3 py-2 text-center">${fmtInt(band.min)} – ${fmtInt(band.max)}</td>
+                  <td class="px-3 py-2 text-center">
+                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-medium ${
+                      band.label.startsWith("บน") ? "bg-indigo-100 text-indigo-800" : "bg-sky-100 text-sky-800"
+                    }">${band.label}</span>
+                  </td>
+                  <td class="px-3 py-2 text-right font-semibold">${fmtInt(band.base)}${band.star ? "*" : ""}</td>
+                </tr>
+              `);
+            });
+          });
+        });
+      });
+
+      elRefTableBody.innerHTML = rows.join("");
+      elRefTableBody.querySelectorAll(".ref-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          state.category = tr.dataset.cat;
+          state.level = tr.dataset.lvl;
+          state.trackId = tr.dataset.track;
+          closeTableModal();
+          renderAll();
+          showToast(`เลือก ${state.category} ระดับ${state.level} แล้ว`);
+        });
+      });
+    }
+
+    function renderAll() {
+      renderCategoryButtons();
+      renderLevelSelect();
+      renderPctChips();
+      renderResults();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // Modal & Toast Helpers
+    // =========================================================================
+    function openTableModal() {
+      renderReferenceTable();
+      elTableModal.classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function closeTableModal() {
+      elTableModal.classList.add("hidden");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToastMessage.textContent = msg;
+      elToast.classList.remove("hidden", "toast-enter");
+      void elToast.offsetWidth;
+      elToast.classList.add("toast-enter");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.add("hidden");
+      }, 2400);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("คัดลอกสรุปผลการคำนวณแล้ว");
+      } catch (e) {
+        showToast("ไม่สามารถคัดลอกอัตโนมัติได้");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    elSelectLevel.addEventListener("change", (e) => {
+      state.level = e.target.value;
+      state.trackId = "1";
+      renderLevelSelect();
+      renderResults();
+    });
+
+    document.querySelectorAll('input[name="track"]').forEach(radio => {
+      radio.addEventListener("change", (e) => {
+        state.trackId = e.target.value;
+        renderResults();
+      });
+    });
+
+    elInputSalary.addEventListener("input", (e) => {
+      state.salary = e.target.value;
+      renderResults();
+    });
+
+    elInputPercent.addEventListener("input", (e) => {
+      state.percent = e.target.value;
+      renderPctChips();
+      renderResults();
+    });
+
+    document.querySelectorAll(".pct-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        state.percent = chip.dataset.pct;
+        elInputPercent.value = state.percent;
+        renderPctChips();
+        renderResults();
+      });
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      state.category = "วิชาการ";
+      state.level = "ชำนาญการ";
+      state.trackId = "1";
+      state.salary = "";
+      state.percent = "";
+      elInputSalary.value = "";
+      elInputPercent.value = "";
+      renderAll();
+      showToast("ล้างข้อมูลเรียบร้อยแล้ว");
+    });
+
+    document.getElementById("btn-open-table").addEventListener("click", openTableModal);
+    document.getElementById("btn-close-table").addEventListener("click", closeTableModal);
+    elTableModal.addEventListener("click", (e) => {
+      if (e.target === elTableModal) closeTableModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !elTableModal.classList.contains("hidden")) {
+        closeTableModal();
+      }
+    });
+
+    document.getElementById("btn-copy-summary").addEventListener("click", () => {
+      const res = computeResult();
+      if (!res.valid) {
+        showToast("กรุณากรอกเงินเดือนและร้อยละให้ครบก่อน");
+        return;
+      }
+      const lines = [
+        `สรุปผลการคำนวณการเลื่อนเงินเดือนข้าราชการ (ก.พ.)`,
+        `ตำแหน่ง: ประเภท${state.category} ระดับ${state.level}`,
+        `เงินเดือนเดิม: ${fmtInt(res.salaryNum)} บาท (ช่วง${res.band.label} • ฐาน ${fmtInt(res.band.base)} บาท)`,
+        `ร้อยละที่ได้เลื่อน: ${fmtDec(res.pctNum)}% (คำนวณได้ ${fmtDec(res.exactRaise)} บาท)`
+      ];
+      if (res.capMode === "normal") {
+        lines.push(`ปัดเศษหลักสิบ: +${fmtInt(res.roundedRaise)} บาท`);
+        lines.push(`เงินเดือนใหม่: ${fmtInt(res.newSalary)} บาท`);
+      } else {
+        lines.push(`เลื่อนเป็นเงินเดือน: +${fmtInt(res.actualSalaryIncrease)} บาท → เงินเดือนใหม่ ${fmtInt(res.newSalary)} บาท (เต็มขั้นสูง)`);
+        lines.push(`ค่าตอบแทนพิเศษ: ${fmtDec(res.specialComp)} บาท/เดือน`);
+        lines.push(`รวมรายรับต่อเดือน: ${fmtDec(res.totalMonthly)} บาท`);
+      }
+      const text = lines.join("\n");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast("คัดลอกสรุปผลการคำนวณแล้ว"))
+          .catch(() => copyTextFallback(text));
+      } else {
+        copyTextFallback(text);
+      }
+    });
+
+    // =========================================================================
+    // Init
+    // =========================================================================
+    elInputSalary.value = state.salary;
+    elInputPercent.value = state.percent;
+    renderAll();
+  </script>
+</body>
+</html>
